@@ -86,6 +86,12 @@ h2 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:8px}
     <label><input id="hs" type="checkbox"> 거래정지 숨기기</label>
   </div>
   <div class="v-rel">
+  <div class="redesig" style="margin-bottom:32px">
+  <h2>투경 해제됨 · 재지정 감시 <small id="rd-n"></small></h2>
+  <p class="note" style="margin:0 0 12px">투자경고에서 풀린 종목입니다. 해제일부터 10매매일 안에 판단일 종가가 아래 세 가격을 <b>모두</b> 넘으면 다음 날 투자경고로 <b>재지정</b>됩니다. 그래서 <b>재지정 기준가 = 셋 중 가장 높은 값</b>이고, 대개 ③ 2일 전 종가 × 1.4가 기준이 됩니다. 시가총액 100위 안의 종목은 재지정 대상이 아닙니다.</p>
+  <div class="tbl scroll"><table class="stack" id="tr"><thead><tr><th>종목</th><th>상태</th><th>재지정 판단 기간</th><th class="num">종가</th><th class="num">재지정 기준가</th><th class="num">기준가까지</th><th>① 지정 전일 · ② 해제 전일 · ③ 2일 전 ×1.4</th></tr></thead><tbody id="tbr"></tbody></table></div>
+</div>
+  <h2>투자경고 지정 중 <small id="act-n"></small></h2>
   <p class="legend">막대 색: <span><i class="sw" style="background:var(--go)"></i>여유 5% 초과</span><span><i class="sw" style="background:var(--warn)"></i>여유 0~5%</span><span><i class="sw" style="background:var(--far)"></i>하락해야 해제</span></p>
   <div class="tbl scroll">
     <table class="stack" id="t">
@@ -102,12 +108,6 @@ h2 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:8px}
     <p class="note">검증: 2026년 11월 지정예고 68건에 대입한 결과, 가격 요건 충족으로 예측한 14건 중 13건이 같은 날 실제 지정됐고, 지정 안 된다고 본 52건은 모두 실제로도 지정되지 않았습니다.</p>
   </div>
 </div></main>
-
-<section class="band v-rel" style="padding-top:0"><div class="wrap">
-  <h2>투경 해제됨 · 재지정 감시 <small id="rd-n"></small></h2>
-  <p class="note" style="margin:0 0 12px">투자경고에서 풀린 종목입니다. 해제일부터 10매매일 안에 판단일 종가가 아래 세 가격을 <b>모두</b> 넘으면 다음 날 투자경고로 <b>재지정</b>됩니다. 그래서 <b>재지정 기준가 = 셋 중 가장 높은 값</b>이고, 대개 ③ 2일 전 종가 × 1.4가 기준이 됩니다. 시가총액 100위 안의 종목은 재지정 대상이 아닙니다.</p>
-  <div class="tbl scroll"><table class="stack" id="tr"><thead><tr><th>종목</th><th>상태</th><th>재지정 판단 기간</th><th class="num">종가</th><th class="num">재지정 기준가</th><th class="num">기준가까지</th><th>① 지정 전일 · ② 해제 전일 · ③ 2일 전 ×1.4</th></tr></thead><tbody id="tbr"></tbody></table></div>
-</div></section>
 
 <section class="band v-rel" style="padding-top:0"><div class="wrap">
   <h2>최근 7일 해제된 종목</h2>
@@ -213,6 +213,7 @@ function head(){
   const rel=live.filter(r=>r.today_judge&&r.today_judge.met);
   const nd=live.filter(r=>!(r.today_judge&&r.today_judge.met)&&r.day_no>=9);
   const k=[[a.length,'투자경고 지정 중',''],[rel.length,'다음 매매일 해제 예정',''],[nd.length,'다음 매매일 판단 대상',''],[a.length-live.length,'거래정지','']];
+  $('#act-n').textContent=`${a.length}종목`;
   $('#kpis').innerHTML=k.map(([v,l,c])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
   $('#asof').textContent=`${md(D.trade_date)}(${wd(D.trade_date)}) 종가 기준 · 갱신 ${D.generated} KST`;
   if(rel.length)$('#title').textContent=`${rel.map(r=>r.name).slice(0,3).join(', ')}${rel.length>3?' 외 '+(rel.length-3):''} — 다음 매매일 투자경고 해제`;
