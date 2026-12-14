@@ -405,14 +405,17 @@ def main():
     reds.sort(key=lambda p: p["start"], reverse=True)
 
     exclude = {a["code"] for a in active} | {p["code"] for p in pre}
-    cand = scan_candidates(trade_date, nxt, exclude)
+    try:
+        cand = scan_candidates(trade_date, nxt, exclude)
+    except Exception as e:  # 후보 스캔이 실패해도 나머지 데이터는 갱신
+        print("후보 스캔 실패:", e, file=sys.stderr); cand = None
     # 지금 걸려 있는 다른 투자주의 유형(소수계좌 매수관여 과다 등) 표시
     attn = {}
     for w in kind.market_alerts(1, (D(trade_date) - dt.timedelta(10)).isoformat(), today_cal):
         typ, s_, e_ = (w["cols"] + ["", "", ""])[:3]
         if e_ >= trade_date and "지정예고" not in typ:
             attn.setdefault(re.sub(r"\s+", "", w["name"]), []).append(typ)
-    for c in cand:
+    for c in cand or []:
         c["attn"] = sorted(set(attn.get(re.sub(r"\s+", "", c["name"]), [])))
 
     since7 = (D(trade_date) - dt.timedelta(7)).isoformat()
@@ -422,7 +425,7 @@ def main():
            "released_since": since7, "pre": pre, "redesig": reds, "cand": cand,
            "rule": {"r5": R5, "r15": R15, "lookback": LB}}
     (HERE / "data.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    print(f"ok {trade_date}: 투자경고 {len(active)} · 해제후감시 {len(reds)} · 예고 {len(pre)} · 예고후보 {len(cand)}")
+    print(f"ok {trade_date}: 투자경고 {len(active)} · 해제후감시 {len(reds)} · 예고 {len(pre)} · 예고후보 {len(cand or [])}")
 
 if __name__ == "__main__":
     main()
