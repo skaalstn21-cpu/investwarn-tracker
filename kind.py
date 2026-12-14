@@ -148,3 +148,22 @@ def daily_closes(symbol, count=300):
             continue
         out.append((f"{p[0][:4]}-{p[0][4:6]}-{p[0][6:]}", float(p[4]), int(float(p[5] or 0))))
     return out
+
+
+def all_stocks():
+    """코스피·코스닥 전 종목(우선주 포함, ETF 제외): [{code,name,market,cap}] (시총 억원)."""
+    out = []
+    for mk, mkname in (("KOSPI", "코스피"), ("KOSDAQ", "코스닥")):
+        page = 1
+        while True:
+            r = _get(f"https://m.stock.naver.com/api/stocks/marketValue/{mk}",
+                     params={"page": page, "pageSize": 100}).json()
+            for s in r.get("stocks", []):
+                if s.get("stockEndType") != "stock":
+                    continue
+                out.append({"code": s["itemCode"], "name": s["stockName"], "market": mkname,
+                            "cap": int(s.get("marketValue", "0").replace(",", "") or 0)})
+            if page * 100 >= r.get("totalCount", 0) or not r.get("stocks"):
+                break
+            page += 1
+    return out

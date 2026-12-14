@@ -65,6 +65,47 @@ def tick_up(p):
     """'초과'를 표시용 호가 단위로 올리지 않고 원 가격 그대로 둔다 (op로 구분)."""
     return p
 
+# ---------- 지정예고 후보 (공시 전 계산) ----------
+def scan_candidates(trade_date, nxt, exclude):
+    """전 종목 중 다음 거래일 종가로 투자경고 지정예고 요건(5일 +60% / 15일 +100%)에 닿을 수 있는 종목."""
+    from concurrent.futures import ThreadPoolExecutor
+    stocks = kind.all_stocks()
+    top100 = {s["code"] for s in sorted(stocks, key=lambda s: -s["cap"])[:100]}
+    targets = [s for s in stocks if s["code"] not in exclude and s["code"] not in top100]
+    def get(s):
+        try:
+            return s, kind.daily_closes(s["code"], 30)
+        except Exception:
+            return s, []
+    with ThreadPoolExecutor(16) as ex:
+        res = list(ex.map(get, targets))
+    out = []
+    for s, px_full in res:
+        px = [(d, c) for d, c, v in px_full if d <= trade_date and v > 0]
+        if len(px) < 16 or px[-1][0] != trade_date:
+            continue  # 신규상장 · 거래정지
+        close = px[-1][1]; prev = px[-2][1]
+        b5, b15 = px[-5][1], px[-15][1]   # 다음 거래일 기준 5일 전날 · 15일 전날 종가
+        conds = [
+            {"name": "단기급등", "base_date": px[-5][0], "base": b5, "mult": 1.6, "price": b5 * 1.6, "acct": False},
+            {"name": "중장기급등", "base_date": px[-15][0], "base": b15, "mult": 2.0, "price": b15 * 2.0, "acct": False},
+            {"name": "단기상승·불건전", "base_date": px[-5][0], "base": b5, "mult": 1.45, "price": b5 * 1.45, "acct": True},
+            {"name": "중장기상승·불건전", "base_date": px[-15][0], "base": b15, "mult": 1.75, "price": b15 * 1.75, "acct": True},
+        ]
+        main_c = min((c for c in conds if not c["acct"]), key=lambda c: c["price"])
+        acct_c = min((c for c in conds if c["acct"]), key=lambda c: c["price"])
+        gap, agap = main_c["price"] / close - 1, acct_c["price"] / close - 1
+        if gap > 0.30 and agap > 0.30:
+            continue  # 하루 상한가(+30%)로도 못 닿음
+        out.append({"name": s["name"], "code": s["code"], "market": s["market"], "judge": nxt,
+                    "close": close, "chg": close / prev - 1,
+                    "r5": close / b5 - 1, "r15": close / b15 - 1,
+                    "price": main_c["price"], "block": main_c["name"], "gap": gap,
+                    "acct_price": acct_c["price"], "acct_block": acct_c["name"], "acct_gap": agap,
+                    "conds": conds, "closes": [list(p) for p in px[-16:]]})
+    out.sort(key=lambda c: (c["gap"] > 0.30, c["gap"] if c["gap"] <= 0.30 else c["acct_gap"]))
+    return out
+
 # ---------- 해제 계산 ----------
 def release_calc(px, cal, start, judge, today):
     """판단일 judge 기준 해제 요건. px는 종목 실제 거래일 종가(오늘까지)."""
@@ -363,14 +404,25 @@ def main():
     pre.sort(key=lambda p: (p["gap"] is None, p["gap"] if p["gap"] is not None else 9))
     reds.sort(key=lambda p: p["start"], reverse=True)
 
+    exclude = {a["code"] for a in active} | {p["code"] for p in pre}
+    cand = scan_candidates(trade_date, nxt, exclude)
+    # 지금 걸려 있는 다른 투자주의 유형(소수계좌 매수관여 과다 등) 표시
+    attn = {}
+    for w in kind.market_alerts(1, (D(trade_date) - dt.timedelta(10)).isoformat(), today_cal):
+        typ, s_, e_ = (w["cols"] + ["", "", ""])[:3]
+        if e_ >= trade_date and "지정예고" not in typ:
+            attn.setdefault(re.sub(r"\s+", "", w["name"]), []).append(typ)
+    for c in cand:
+        c["attn"] = sorted(set(attn.get(re.sub(r"\s+", "", c["name"]), [])))
+
     since7 = (D(trade_date) - dt.timedelta(7)).isoformat()
     out = {"generated": now.strftime("%Y-%m-%d %H:%M"), "trade_date": trade_date, "next_trade_date": nxt,
            "active": sorted(active, key=lambda a: (a["halted"], not (a["today_judge"] or {}).get("met"), a["next_judge"]["date"], -(a["next_judge"]["need"] or -9))),
            "released": sorted([r for r in released if r["end"] >= since7], key=lambda r: r["end"], reverse=True),
-           "released_since": since7, "pre": pre, "redesig": reds,
+           "released_since": since7, "pre": pre, "redesig": reds, "cand": cand,
            "rule": {"r5": R5, "r15": R15, "lookback": LB}}
     (HERE / "data.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    print(f"ok {trade_date}: 투자경고 {len(active)} · 해제후감시 {len(reds)} · 예고 {len(pre)}")
+    print(f"ok {trade_date}: 투자경고 {len(active)} · 해제후감시 {len(reds)} · 예고 {len(pre)} · 예고후보 {len(cand)}")
 
 if __name__ == "__main__":
     main()
