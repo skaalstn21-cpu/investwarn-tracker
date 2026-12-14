@@ -221,7 +221,8 @@ function head(){
   const k=[[a.length,'투자경고 지정 중',''],[rel.length,'다음 매매일 해제 예정',''],[nd.length,'다음 매매일 판단 대상',''],[a.length-live.length,'거래정지','']];
   $('#act-n').textContent=`${a.length}종목`;
   $('#kpis').innerHTML=k.map(([v,l,c])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
-  $('#asof').textContent=`${md(D.trade_date)}(${wd(D.trade_date)}) 종가 기준 · 갱신 ${D.generated} KST`;
+  const intra=D.generated.slice(0,10)===D.trade_date&&D.generated.slice(11)<'15:40';
+  $('#asof').textContent=`${md(D.trade_date)}(${wd(D.trade_date)}) ${intra?'장중 시세(종가 아님)':'종가'} 기준 · 갱신 ${D.generated} KST`;
   if(rel.length)$('#title').textContent=`${rel.map(r=>r.name).slice(0,3).join(', ')}${rel.length>3?' 외 '+(rel.length-3):''} — 다음 매매일 투자경고 해제`;
   $('#rel').innerHTML=D.released.length?D.released.map(r=>`<div><span class="tag done">투경 해제</span> <b>${esc(r.name)}</b> <span class="cd">${esc(r.code)}</span><div class="cd">지정 ${md(r.start)} → 해제 ${md(r.end)}</div></div>`).join(''):'<p class="note">최근 7일 동안 해제된 종목이 없습니다.</p>';
 }
@@ -315,7 +316,8 @@ function show(){
   $('#t-rel').setAttribute('aria-current',view==='release'?'page':'false');$('#t-pre').setAttribute('aria-current',view==='designate'?'page':'false');
   $('#hs').parentElement.hidden=view!=='release';
   if(!D)return;
-  $('#asof').textContent=`${md(D.trade_date)}(${wd(D.trade_date)}) 종가 기준 · 갱신 ${D.generated} KST`;
+  const intra=D.generated.slice(0,10)===D.trade_date&&D.generated.slice(11)<'15:40';
+  $('#asof').textContent=`${md(D.trade_date)}(${wd(D.trade_date)}) ${intra?'장중 시세(종가 아님)':'종가'} 기준 · 갱신 ${D.generated} KST`;
   $('#n-rel').textContent=D.active.length;$('#n-pre').textContent=(D.pre||[]).length;
   stale();
   if(view==='release'){$('#title').textContent='투자경고 종목 해제 트래커';head();render();renderR()}else{headP();renderP();renderC()}
