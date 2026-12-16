@@ -125,7 +125,10 @@ def release_mult(name, start):
         for x in kind.day_disclosures(d):
             t = x["title"].replace(" ", "")
             if "투자경고종목지정" in t and "예고" not in t and "해제" not in t and re.sub(r"\s+", "", x["name"]) == key:
-                tx = kind.disclosure_text(x["acptno"])
+                try:
+                    tx = kind.disclosure_text(x["acptno"])
+                except Exception as e:
+                    print("지정 공시 실패:", name, e, file=sys.stderr); return R5, R15
                 m5 = re.search(r"5일 전날\(T-5\)의 종가보다\s*(\d+)%", tx)
                 m15 = re.search(r"15일 전날\(T-15\)의 종가보다\s*(\d+)%", tx)
                 if m5 and m15:
@@ -381,7 +384,10 @@ def main():
                 latest[key] = x
     reds = []  # 해제 후 재지정 감시
     for (nm, kd), x in latest.items():
-        text = kind.disclosure_text(x["acptno"])
+        try:
+            text = kind.disclosure_text(x["acptno"])
+        except Exception as e:
+            print("공시 본문 실패:", nm, e, file=sys.stderr); continue
         mlast = re.search(r"\((\d{4})년 (\d{1,2})월 (\d{1,2})일까지\)", text)
         if not mlast: continue
         last = dt.date(int(mlast.group(1)), int(mlast.group(2)), int(mlast.group(3))).isoformat()

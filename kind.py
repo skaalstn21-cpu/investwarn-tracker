@@ -12,28 +12,35 @@ S = requests.Session()
 S.headers.update(UA)
 
 
-def _get(url, **kw):
-    for i in range(4):
+_last = [0.0]
+def _req(method, url, **kw):
+    """KIND는 너무 빨리 부르면 429를 주므로 0.6초 간격을 두고, 429면 길게 쉬었다 재시도."""
+    for i in range(6):
+        if "krx.co.kr" in url:
+            wait = 0.6 - (time.time() - _last[0])
+            if wait > 0: time.sleep(wait)
+            _last[0] = time.time()
         try:
-            r = S.get(url, timeout=20, **kw)
+            r = S.request(method, url, timeout=30, **kw)
+            if r.status_code == 429:
+                time.sleep(15 * (i + 1)); continue
             r.raise_for_status()
             return r
+        except requests.HTTPError:
+            raise
         except Exception:
-            if i == 3:
-                raise
-            time.sleep(2 * (i + 1))
+            if i == 5: raise
+            time.sleep(3 * (i + 1))
+    r.raise_for_status()
+    return r
+
+
+def _get(url, **kw):
+    return _req("GET", url, **kw)
 
 
 def _post(url, data):
-    for i in range(4):
-        try:
-            r = S.post(url, data=data, timeout=30)
-            r.raise_for_status()
-            return r
-        except Exception:
-            if i == 3:
-                raise
-            time.sleep(2 * (i + 1))
+    return _req("POST", url, data=data)
 
 
 def market_alerts(menu, start, end):

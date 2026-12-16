@@ -25,6 +25,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      # 지난 공시 본문·종목코드는 바뀌지 않으므로 실행 사이에 보관 (KIND 요청 수 줄이기)
+      - uses: actions/cache@v4
+        with:
+          path: cache
+          key: kind-cache-${{ github.run_id }}
+          restore-keys: kind-cache-
       - name: data.json 생성
         run: python build.py
       - name: 바뀌었으면 커밋
