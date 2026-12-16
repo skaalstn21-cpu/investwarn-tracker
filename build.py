@@ -66,7 +66,7 @@ def tick_up(p):
     return p
 
 # ---------- 지정예고 후보 (공시 전 계산) ----------
-def scan_candidates(trade_date, nxt, exclude):
+def scan_candidates(trade_date, nxt, exclude, cal, intraday=False):
     """전 종목 중 다음 거래일 종가로 투자경고 지정예고 요건(5일 +60% / 15일 +100%)에 닿을 수 있는 종목."""
     from concurrent.futures import ThreadPoolExecutor
     stocks = kind.all_stocks()
@@ -85,29 +85,55 @@ def scan_candidates(trade_date, nxt, exclude):
         if len(px) < 16 or px[-1][0] != trade_date:
             continue  # 신규상장 · 거래정지
         close = px[-1][1]; prev = px[-2][1]
-        b5, b15 = px[-5][1], px[-15][1]   # 다음 거래일 기준 5일 전날 · 15일 전날 종가
+        h = px[:-1] if intraday else px   # 장중이면 오늘이 판단일, 아니면 다음 거래일
+        judge = trade_date if intraday else nxt
+        b5, b15 = h[-5][1], h[-15][1]   # 판단일 기준 5일 전날 · 15일 전날 종가
         conds = [
-            {"name": "단기급등", "base_date": px[-5][0], "base": b5, "mult": 1.6, "price": b5 * 1.6, "acct": False},
-            {"name": "중장기급등", "base_date": px[-15][0], "base": b15, "mult": 2.0, "price": b15 * 2.0, "acct": False},
-            {"name": "단기상승·불건전", "base_date": px[-5][0], "base": b5, "mult": 1.45, "price": b5 * 1.45, "acct": True},
-            {"name": "중장기상승·불건전", "base_date": px[-15][0], "base": b15, "mult": 1.75, "price": b15 * 1.75, "acct": True},
+            {"name": "단기급등", "base_date": h[-5][0], "base": b5, "mult": 1.6, "price": b5 * 1.6, "acct": False},
+            {"name": "중장기급등", "base_date": h[-15][0], "base": b15, "mult": 2.0, "price": b15 * 2.0, "acct": False},
+            {"name": "단기상승·불건전", "base_date": h[-5][0], "base": b5, "mult": 1.45, "price": b5 * 1.45, "acct": True},
+            {"name": "중장기상승·불건전", "base_date": h[-15][0], "base": b15, "mult": 1.75, "price": b15 * 1.75, "acct": True},
         ]
         main_c = min((c for c in conds if not c["acct"]), key=lambda c: c["price"])
         acct_c = min((c for c in conds if c["acct"]), key=lambda c: c["price"])
         gap, agap = main_c["price"] / close - 1, acct_c["price"] / close - 1
-        if gap > 0.30 and agap > 0.30:
-            continue  # 하루 상한가(+30%)로도 못 닿음
-        out.append({"name": s["name"], "code": s["code"], "market": s["market"], "judge": nxt,
+        if gap > 0.30 and agap > 0.30 and close / b5 < 1.2 and close / b15 < 1.3:
+            continue  # 상한가로도 못 닿고, 최근 많이 오른 종목도 아님
+        # 앞으로 5거래일 각각의 예고 기준가 (그 사이 거래정지 없다고 가정)
+        ahead, d = [], judge
+        for k in range(5):
+            p60, p100 = h[-5 + k][1] * 1.6, h[-15 + k][1] * 2.0
+            p45, p75 = h[-5 + k][1] * 1.45, h[-15 + k][1] * 1.75
+            ahead.append({"date": d, "price": min(p60, p100), "acct": min(p45, p75)})
+            d = cal.next(d)
+        out.append({"name": s["name"], "code": s["code"], "market": s["market"], "judge": judge,
                     "close": close, "chg": close / prev - 1,
                     "r5": close / b5 - 1, "r15": close / b15 - 1,
                     "price": main_c["price"], "block": main_c["name"], "gap": gap,
                     "acct_price": acct_c["price"], "acct_block": acct_c["name"], "acct_gap": agap,
-                    "conds": conds, "closes": [list(p) for p in px[-16:]]})
+                    "conds": conds, "ahead": ahead, "closes": [list(p) for p in px[-16:]]})
     out.sort(key=lambda c: (c["gap"] > 0.30, c["gap"] if c["gap"] <= 0.30 else c["acct_gap"]))
     return out
 
+def release_mult(name, start):
+    """투자경고 지정 공시의 '해제요건'에서 (5일 배수, 15일 배수). 불건전 유형은 45%/75%."""
+    d0 = D(start)
+    key = re.sub(r"\s+", "", name)
+    for back in range(1, 6):
+        d = (d0 - dt.timedelta(back)).isoformat()
+        if D(d).weekday() >= 5: continue
+        for x in kind.day_disclosures(d):
+            t = x["title"].replace(" ", "")
+            if "투자경고종목지정" in t and "예고" not in t and "해제" not in t and re.sub(r"\s+", "", x["name"]) == key:
+                tx = kind.disclosure_text(x["acptno"])
+                m5 = re.search(r"5일 전날\(T-5\)의 종가보다\s*(\d+)%", tx)
+                m15 = re.search(r"15일 전날\(T-15\)의 종가보다\s*(\d+)%", tx)
+                if m5 and m15:
+                    return 1 + int(m5.group(1)) / 100, 1 + int(m15.group(1)) / 100
+    return R5, R15
+
 # ---------- 해제 계산 ----------
-def release_calc(px, cal, start, judge, today):
+def release_calc(px, cal, start, judge, today, r5=R5, r15=R15):
     """판단일 judge 기준 해제 요건. px는 종목 실제 거래일 종가(오늘까지)."""
     dates = [x[0] for x in px]
     closes = [x[1] for x in px]
@@ -131,15 +157,16 @@ def release_calc(px, cal, start, judge, today):
         prior = [closes[k] for k in range(max(0, lo), min(j, len(closes)))]
         complete = j - 1 <= len(closes) - 1 and lo >= 0
     p5, p15 = back(5), back(15)
-    lim5 = p5 * R5 if p5 else None
-    lim15 = p15 * R15 if p15 else None
+    lim5 = p5 * r5 if p5 else None
+    lim15 = p15 * r15 if p15 else None
+    n5, n15 = f"5일 +{round((r5 - 1) * 100)}%", f"15일 +{round((r15 - 1) * 100)}%"
     max14 = max(prior) if prior else None
-    cands = [(v, n, op) for v, n, op in ((lim5, "5일 +60%", "미만"), (lim15, "15일 +100%", "미만"), (max14, "15일 최고가", "이하")) if v]
+    cands = [(v, n, op) for v, n, op in ((lim5, n5, "미만"), (lim15, n15, "미만"), (max14, "15일 최고가", "이하")) if v]
     if not cands:
         return {"date": judge, "p5": p5, "p15": p15, "lim5": lim5, "lim15": lim15, "max14": max14,
                 "op": None, "max14_complete": complete, "price": None, "binding": None}
     v, n, op = min(cands, key=lambda c: (c[0], c[2] == "미만"))
-    return {"date": judge, "p5": p5, "p15": p15, "lim5": lim5, "lim15": lim15, "max14": max14,
+    return {"date": judge, "p5": p5, "p15": p15, "lim5": lim5, "lim15": lim15, "max14": max14, "r5": r5, "r15": r15,
             "op": op, "max14_complete": complete, "price": v, "binding": n}
 
 def met(c, close):
@@ -317,13 +344,14 @@ def main():
             halted = last_d < trade_date
             day_no = sum(1 for d, _ in px if d >= r["start"])
             first_judge = nth_trade_day(px, cal, r["start"], 10, trade_date)
+            m5, m15 = release_mult(r["name"], r["start"])
             tj = None
             if last_d >= first_judge and not halted:
-                tj = release_calc(px, cal, r["start"], last_d, trade_date)
+                tj = release_calc(px, cal, r["start"], last_d, trade_date, m5, m15)
                 tj["met"] = met(tj, close)
                 tj["release"] = cal.next(last_d) if tj["met"] else None
             nj_date = max(cal.next(trade_date), first_judge)
-            nj = release_calc(px, cal, r["start"], nj_date, trade_date)
+            nj = release_calc(px, cal, r["start"], nj_date, trade_date, m5, m15)
             nj["release"] = cal.next(nj_date)
             nj["need"] = (nj["price"] / close - 1) if nj["price"] else None
             prev = px[-2][1] if len(px) > 1 else None
@@ -406,7 +434,8 @@ def main():
 
     exclude = {a["code"] for a in active} | {p["code"] for p in pre}
     try:
-        cand = scan_candidates(trade_date, nxt, exclude)
+        intraday = trade_date == today_cal and now.strftime("%H:%M") < "15:40"
+        cand = scan_candidates(trade_date, nxt, exclude, cal, intraday)
     except Exception as e:  # 후보 스캔이 실패해도 나머지 데이터는 갱신
         print("후보 스캔 실패:", e, file=sys.stderr); cand = None
     # 지금 걸려 있는 다른 투자주의 유형(소수계좌 매수관여 과다 등) 표시

@@ -65,7 +65,9 @@ def market_alerts(menu, start, end):
 def day_disclosures(date):
     """하루치 전체 공시 목록 (시장감시위원회 공시만)."""
     f = CACHE / f"day_{date}.json"
-    if f.exists() and date < time.strftime("%Y-%m-%d"):
+    import datetime as _dt
+    today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).date().isoformat()
+    if f.exists() and date < today:
         return json.loads(f.read_text(encoding="utf-8"))
     r = _post(f"{KIND}/disclosure/todaydisclosure.do", {
         "method": "searchTodayDisclosureSub", "currentPageSize": "3000", "pageIndex": "1",
@@ -85,7 +87,8 @@ def day_disclosures(date):
         mi = re.search(r"companysummary_open\('([^']+)'", oc)
         out.append({"date": date, "isur": mi.group(1) if mi else "", "time": tds[0].get_text(strip=True), "name": tds[1].get_text(strip=True),
                     "title": tds[2].get_text(" ", strip=True), "acptno": m.group(1)})
-    f.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    if date < today:  # 당일 목록은 저녁에 늘어나므로 저장하지 않음
+        f.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
 
 

@@ -99,7 +99,7 @@ h2 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:8px}
       <tbody id="tb"></tbody>
     </table>
   </div>
-  <p class="note">행을 누르면 지정 이후 종가 추이와 세 가지 해제 요건 가격이 열립니다. 해제 기준가는 다음 판단일 종가가 이 가격 <b>미만</b>(60%·100% 조건) 또는 <b>이하</b>(15일 최고가 조건)여야 해제된다는 뜻입니다. 일수는 종목이 실제 거래된 날로 셉니다(매매거래정지일 제외). 지정 10일째 전 종목은 이후 종가에 따라 기준가가 올라갈 수 있어 ‘잠정’으로 표시합니다.</p>
+  <p class="note">행을 누르면 지정 이후 종가 추이와 세 가지 해제 요건 가격이 열립니다. 해제 기준가는 다음 판단일 종가가 이 가격 <b>미만</b>(60%·100% 조건, 계좌 불건전 유형으로 지정된 종목은 지정 공시대로 45%·75%) 또는 <b>이하</b>(15일 최고가 조건)여야 해제된다는 뜻입니다. 일수는 종목이 실제 거래된 날로 셉니다(매매거래정지일 제외). 지정 10일째 전 종목은 이후 종가에 따라 기준가가 올라갈 수 있어 ‘잠정’으로 표시합니다.</p>
   </div>
   <div class="v-pre" hidden>
     <p class="legend">상태 색: <span class="tag far">지정가까지 5% 이내</span><span class="tag warn">5~15%</span><span class="tag">15% 넘게 남음 · 계좌 조건 유형</span></p>
@@ -107,7 +107,7 @@ h2 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:8px}
     <p class="note">투자경고 지정예고(투자주의) 또는 해제 후 재지정 예고가 나간 종목입니다. <b>투경 지정가</b>는 다음 판단일 종가가 이 가격 이상(또는 초과)이면 가격 요건만으로 그다음 날 투자경고로 지정된다는 뜻입니다. 공시마다 적힌 요건([1] 단기급등, [2] 중장기급등 등)을 그대로 읽어 그중 가장 낮은 지정가를 보여 줍니다. 특정계좌(소수계좌) 관여 요건이 붙은 유형은 거래소만 알 수 있어 <b>계좌 조건 겹치면</b> 칸에 가격만 참고로 표시합니다. 지수 배수 요건은 오늘 지수가 그대로라고 가정했고, 시가총액 상위 100위 제외 요건은 반영하지 않았습니다. 행을 누르면 요건별 가격이 열립니다.</p>
     <p class="note">검증: 2026년 11월 지정예고 68건에 대입한 결과, 가격 요건 충족으로 예측한 14건 중 13건이 같은 날 실제 지정됐고, 지정 안 된다고 본 52건은 모두 실제로도 지정되지 않았습니다.</p>
     <h2 style="margin-top:36px">예고 전 후보 · 공시 뜨기 전 계산 <small id="cd-n"></small></h2>
-    <p class="note" style="margin-top:0">아직 지정예고가 안 나온 전 종목(코스피·코스닥, 우선주 포함)을 매일 스캔해서, <b>다음 거래일 종가</b>가 이 가격 이상이면 그날 저녁 <b>투자경고 지정예고(투자주의)</b> 공시가 나가는 종목입니다. 하루 상한가(+30%)로 닿을 수 있는 종목만 보여 줍니다.</p>
+    <p class="note" style="margin-top:0">아직 지정예고가 안 나온 전 종목(코스피·코스닥, 우선주 포함)을 매일 스캔해서, <b>다음 거래일 종가</b>가 이 가격 이상이면 그날 저녁 <b>투자경고 지정예고(투자주의)</b> 공시가 나가는 종목입니다. 하루 상한가(+30%)로 닿을 수 있는 종목만 보여 주고, 최근 많이 오른 종목(5일 +20% 또는 15일 +30% 이상)은 위 검색창에 이름을 치면 나옵니다. <b>행을 누르면 앞으로 5거래일 동안 날짜별로 '이 종가 이하면 예고 안 뜸' 가격</b>이 열립니다.</p>
     <label class="chk" style="display:inline-flex;gap:6px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="ca"> 계좌 조건(불건전요건) 붙는 후보도 보기</label>
     <div class="tbl scroll"><table class="stack" id="tc"><thead><tr><th>종목</th><th class="num">종가</th><th class="num">5일 · 15일 상승률</th><th class="num">예고 기준가</th><th class="num">기준가까지</th><th class="num">계좌 조건 겹치면</th><th>상태</th></tr></thead><tbody id="tbc"></tbody></table></div>
     <p class="note">예고 기준: <b>단기급등</b> = 다음 거래일 종가 ≥ 5일 전날 종가 ×1.6, <b>중장기급등</b> = 15일 전날 종가 ×2.0 (둘 중 낮은 가격). <b>계좌 조건 겹치면</b>은 5일 +45%(단기상승·불건전), 15일 +75%(중장기상승·불건전) 가격인데, 특정 계좌 매수관여 요건은 거래소만 알 수 있어 참고용입니다. 투자경고 지정 중·이미 예고된 종목, 시가총액 상위 100위, 거래정지 종목은 뺐고, 1년 +200%(초장기) 유형은 반영하지 않았습니다. 일수는 종목이 실제 거래된 날로 셉니다.</p>
@@ -186,8 +186,8 @@ function detail(r){
   let head=tj?`<p class="note" style="margin:0 0 8px">오늘(${md(D.trade_date)}) 판단: 종가 ${won(r.close)} / 기준가 ${won(tj.price)} → <b>${tj.met?'해제 요건 충족, '+md(tj.release)+' 해제':'해제 요건 미충족'}</b></p>`:'';
   return `<tr class="det"><td colspan="8"><div class="dgrid"><div><div class="fig" data-fig="${esc(r.code)}"><svg></svg></div><p class="note">지정일 전후 종가 · 점선 = 다음 판단일(${md(n.date)}) 해제 기준가</p></div>
 <div>${head}<p style="margin:0 0 6px;font-weight:700">다음 판단일 ${md(n.date)} 해제 요건</p><ul class="conds">
-${cond('5일 전 종가 × 1.6',n.lim5,n.p5,n.binding==='5일 +60%')}
-${cond('15일 전 종가 × 2.0',n.lim15,n.p15,n.binding==='15일 +100%')}
+${cond('5일 전 종가 × '+(n.r5||1.6).toFixed(2).replace(/0$/,''),n.lim5,n.p5,(n.binding||'').startsWith('5일'))}
+${cond('15일 전 종가 × '+(n.r15||2).toFixed(2).replace(/0$/,''),n.lim15,n.p15,(n.binding||'').startsWith('15일'))}
 ${cond('직전 14일 최고 종가',n.max14,null,n.binding==='15일 최고가')}
 </ul><p class="note">셋 중 가장 낮은 값(굵게)이 해제 기준가입니다. 판단일 종가가 ①② 값 미만이면서 ③ 값 이하이면 ${md(n.release)}에 해제됩니다.${provisional(r)?' 아직 확정되지 않은 종가가 있어 기준가가 바뀔 수 있습니다.':''}</p>
 <p class="note">지정 공시 ${md(r.notice)} · 첫 판단일 ${md(r.first_judge)}</p></div></div></td></tr>`;
@@ -293,18 +293,23 @@ function cst(r){
 }
 function crow(r){
   const s=cst(r),acctOnly=r.gap>0.30;
-  return `<tr><td><div class="nm">${esc(r.name)}</div><div class="cd">${esc(r.code)} · ${esc(r.market)} · ${md(r.judge)}(${wd(r.judge)}) 종가 기준</div>${(r.attn||[]).map(a=>`<div class="cd" style="color:#b45309">투자주의: ${esc(a)}</div>`).join('')}</td>
+  return `<tr class="row" data-k="${esc(r.code)}" tabindex="0" aria-expanded="${openC.has(r.code)}"><td><div class="nm">${esc(r.name)}</div><div class="cd">${esc(r.code)} · ${esc(r.market)} · ${md(r.judge)}(${wd(r.judge)}) 종가 기준</div>${(r.attn||[]).map(a=>`<div class="cd" style="color:#b45309">투자주의: ${esc(a)}</div>`).join('')}</td>
 <td class="num"><b>${won(r.close)}</b><div class="cd ${r.chg>0?'up':r.chg<0?'dn':''}">${pct(r.chg)}</div></td>
 <td class="num">${pct(r.r5)}<div class="cd">15일 ${pct(r.r15)}</div></td>
 <td class="num"><b>${acctOnly?'–':won(Math.ceil(r.price))}</b><div class="cd">${acctOnly?'30% 넘게 남음':esc(r.block)+' 이상'}</div></td>
 <td class="num">${acctOnly?'–':pct(r.gap)}</td>
 <td class="num">${won(Math.ceil(r.acct_price))} 이상<div class="cd">${esc(r.acct_block)} ${pct(r.acct_gap)}</div></td>
-<td><span class="tag ${s.cls}">${esc(s.t)}</span></td></tr>`;
+<td><span class="tag ${s.cls}">${esc(s.t)}</span></td></tr>`+(openC.has(r.code)?cdetail(r):'');
+}
+const openC=new Set();
+function cdetail(r){
+  const li=(r.ahead||[]).map(a=>`<tr><td>${md(a.date)}(${wd(a.date)})</td><td class="num"><b>${won(Math.ceil(a.price)-1)}</b> 이하</td><td class="num">${pct(a.price/r.close-1)}</td><td class="num">${won(Math.ceil(a.acct)-1)} 이하 <span class="cd">${pct(a.acct/r.close-1)}</span></td></tr>`).join('');
+  return `<tr class="det"><td colspan="7"><p style="margin:0 0 6px;font-weight:700">투자주의(지정예고) 안 받으려면 — 날짜별 종가 상한</p><table class="mini" style="width:auto;min-width:420px"><thead><tr><th>판단일</th><th class="num">종가가 이 이하면 OK</th><th class="num">현재가 대비</th><th class="num">계좌 조건 겹칠 때</th></tr></thead><tbody>${li}</tbody></table><p class="note">5일 전 종가 ×1.6, 15일 전 종가 ×2.0 중 낮은 쪽보다 1원 낮은 가격입니다(호가 단위 무시). 기준이 되는 과거 종가가 이미 정해진 날짜까지만 보여 주며, 중간에 거래정지가 있으면 하루씩 밀립니다. 소수계좌·단일계좌 매수관여 같은 다른 투자주의는 거래소 계좌 자료로 정해져서 미리 계산할 수 없습니다.</p></td></tr>`;
 }
 function renderC(){
   if(!D)return;
   const q=st.q.trim().toLowerCase(),all=D.cand||[];
-  const rows=all.filter(r=>(st.ca||r.gap<=0.30)&&(!st.mk||r.market===st.mk)&&(!q||r.name.toLowerCase().includes(q)||r.code.toLowerCase().includes(q)));
+  const rows=all.filter(r=>(q||st.ca&&r.acct_gap<=0.30||r.gap<=0.30)&&(!st.mk||r.market===st.mk)&&(!q||r.name.toLowerCase().includes(q)||r.code.toLowerCase().includes(q)));
   $('#cd-n').textContent=`${all.filter(r=>r.gap<=0.30).length}종목${st.ca?' · 계좌 조건 포함 '+all.length:''}`;
   $('#tbc').innerHTML=D.cand==null?'<tr><td colspan="7" class="note" style="padding:24px">후보 데이터가 아직 없습니다. 다음 갱신 때 채워집니다.</td></tr>':rows.length?rows.map(crow).join(''):'<tr><td colspan="7" class="note" style="padding:24px">조건에 맞는 후보가 없습니다.</td></tr>';
 }
@@ -329,6 +334,7 @@ function save(){try{localStorage.setItem('iwf',JSON.stringify(st))}catch(e){}}
 function toggle(tr){const c=tr.dataset.c;open.has(c)?open.delete(c):open.add(c);render()}
 $('#tb').addEventListener('click',e=>{const tr=e.target.closest('tr.row');if(tr)toggle(tr)});
 $('#tb').addEventListener('keydown',e=>{const tr=e.target.closest('tr.row');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(tr);const n=document.querySelector(`tr.row[data-c="${CSS.escape(tr.dataset.c)}"]`);n&&n.focus()}});
+$('#tbc').addEventListener('click',e=>{const tr=e.target.closest('tr.row');if(tr){const c=tr.dataset.k;openC.has(c)?openC.delete(c):openC.add(c);renderC()}});
 $('#ca').checked=!!st.ca;$('#ca').addEventListener('change',e=>{st.ca=e.target.checked;save();renderC()});
 $('#q').value=st.q;$('#mk').value=st.mk;$('#hs').checked=st.hs;
 $('#q').addEventListener('input',e=>{st.q=e.target.value;save();view==='release'?(render(),renderR()):(renderP(),renderC())});
